@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Studio</title>
+  <meta name="description" content="Build API requests, generate cURL commands and format JSON. Runs entirely in your browser.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='2' y='3' width='10' height='2.4' rx='1.2' fill='%235fd08a'/%3E%3Crect x='2' y='6.6' width='15' height='2.4' rx='1.2' fill='%23f2b84b'/%3E%3Crect x='2' y='10.2' width='12' height='2.4' rx='1.2' fill='%2363a4ff'/%3E%3Crect x='2' y='13.8' width='7' height='2.4' rx='1.2' fill='%23ff6b6b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+        <rect x="2" y="3" width="10" height="2.4" rx="1.2" fill="var(--m-get)"/>
+        <rect x="2" y="6.6" width="15" height="2.4" rx="1.2" fill="var(--m-post)"/>
+        <rect x="2" y="10.2" width="12" height="2.4" rx="1.2" fill="var(--m-put)"/>
+        <rect x="2" y="13.8" width="7" height="2.4" rx="1.2" fill="var(--m-delete)"/>
+      </svg>
+      <span class="brand-name">API Studio</span>
+    </div>
+
+    <nav class="modes" role="tablist" aria-label="Workspace">
+      <button class="mode" role="tab" id="tab-builder" aria-controls="view-builder" aria-selected="true" data-view="builder">Request builder</button>
+      <button class="mode" role="tab" id="tab-json" aria-controls="view-json" aria-selected="false" data-view="json" tabindex="-1">JSON tools</button>
+    </nav>
+
+    <p class="offline-note" title="API Studio never sends requests. Generated commands are for you to run elsewhere.">
+      <span class="offline-dot" aria-hidden="true"></span>Offline. Nothing leaves this tab.
+    </p>
+  </header>
+
+  <div class="shell">
+    <!-- Sidebar: content swaps with the active workspace -->
+    <aside class="sidebar" aria-label="Examples">
+      <div class="sidebar-section" data-for="builder">
+        <button class="btn btn-ghost btn-block" id="new-request" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+          New request
+        </button>
+        <h2 class="sidebar-heading">Lumen Freight API</h2>
+        <p class="sidebar-sub">Fictional sample collection</p>
+        <ul class="request-list" id="example-list"></ul>
+      </div>
+      <div class="sidebar-section" data-for="json" hidden>
+        <h2 class="sidebar-heading">Samples</h2>
+        <p class="sidebar-sub">Load one into the input</p>
+        <ul class="request-list" id="sample-list"></ul>
+      </div>
+    </aside>
+
+    <main id="main" class="main">
+      <!-- ============ Request builder ============ -->
+      <section class="view" id="view-builder" role="tabpanel" aria-labelledby="tab-builder">
+        <div class="request-head">
+          <label class="sr-only" for="request-name">Request name</label>
+          <input id="request-name" class="request-name" type="text" value="Untitled request" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="request-line" id="request-line" data-method="GET">
+          <label class="sr-only" for="method">HTTP method</label>
+          <div class="method-wrap">
+            <select id="method">
+              <option>GET</option>
+              <option>POST</option>
+              <option>PUT</option>
+              <option>PATCH</option>
+              <option>DELETE</option>
+            </select>
+            <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>
+          </div>
+          <label class="sr-only" for="url">Request URL</label>
+          <input id="url" class="url-input" type="text" placeholder="https://api.lumenfreight.example/v2/shipments" spellcheck="false" autocomplete="off" aria-describedby="url-message">
+          <button class="btn btn-method" id="copy-curl-main" type="button" title="Copy cURL (Ctrl/⌘ + Enter)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>
+            Copy cURL
+          </button>
+        </div>
+        <p class="field-message" id="url-message" role="status"></p>
+
+        <div class="builder-split">
+          <div class="pane request-pane">
+            <div class="pane-tabs" role="tablist" aria-label="Request parts">
+              <button class="ptab" role="tab" id="ptab-params" aria-controls="panel-params" aria-selected="true" data-panel="params">Params <span class="count" data-count="params"></span></button>
+              <button class="ptab" role="tab" id="ptab-headers" aria-controls="panel-headers" aria-selected="false" data-panel="headers" tabindex="-1">Headers <span class="count" data-count="headers"></span></button>
+              <button class="ptab" role="tab" id="ptab-body" aria-controls="panel-body" aria-selected="false" data-panel="body" tabindex="-1">Body <span class="count" data-count="body"></span></button>
+            </div>
+
+            <div class="panel" id="panel-params" role="tabpanel" aria-labelledby="ptab-params">
+              <p class="panel-intro">Query parameters are added to the URL. Paste a URL with <code>?key=value</code> and they move here automatically.</p>
+              <div class="kv" id="params-editor" data-kind="params"></div>
+            </div>
+
+            <div class="panel" id="panel-headers" role="tabpanel" aria-labelledby="ptab-headers" hidden>
+              <div class="kv" id="headers-editor" data-kind="headers"></div>
+              <datalist id="header-names">
+                <option value="Accept"><option value="Accept-Language"><option value="Authorization">
+                <option value="Cache-Control"><option value="Content-Type"><option value="Idempotency-Key">
+                <option value="If-Match"><option value="If-None-Match"><option value="User-Agent">
+                <option value="X-Request-Id"><option value="X-Api-Key">
+              </datalist>
+            </div>
+
+            <div class="panel" id="panel-body" role="tabpanel" aria-labelledby="ptab-body" hidden>
+              <div class="segmented" role="radiogroup" aria-label="Body type">
+                <label><input type="radio" name="body-type" value="none" checked><span>None</span></label>
+                <label><input type="radio" name="body-type" value="json"><span>JSON</span></label>
+                <label><input type="radio" name="body-type" value="text"><span>Text</span></label>
+                <label><input type="radio" name="body-type" value="form"><span>Form</span></label>
+              </div>
+
+              <div class="body-pane" data-body="none">
+                <div class="empty-state">
+                  <p>This request has no body.</p>
+                  <p class="muted">Choose JSON, Text or Form to add one. POST, PUT and PATCH requests usually send JSON.</p>
+                </div>
+              </div>
+
+              <div class="body-pane" data-body="json" hidden>
+                <div class="editor-toolbar">
+                  <span class="validity" id="body-validity" role="status"></span>
+                  <span class="spacer"></span>
+                  <button class="btn btn-ghost btn-sm" type="button" id="body-format">Format</button>
+                  <button class="btn btn-ghost btn-sm" type="button" id="body-minify">Minify</button>
+                </div>
+                <div class="code-editor" id="body-json-editor">
+                  <div class="gutter" aria-hidden="true"></div>
+                  <div class="line-mark" aria-hidden="true"></div>
+                  <textarea spellcheck="false" wrap="off" aria-label="JSON body" autocomplete="off" autocapitalize="off"></textarea>
+                </div>
+                <div class="error-box" id="body-error" hidden></div>
+              </div>
+
+              <div class="body-pane" data-body="text" hidden>
+                <div class="code-editor plain">
+                  <textarea id="body-text" spellcheck="false" wrap="off" aria-label="Text body" placeholder="Plain text sent as-is"></textarea>
+                </div>
+              </div>
+
+              <div class="body-pane" data-body="form" hidden>
+                <p class="panel-intro">Fields are URL-encoded, like a submitted HTML form.</p>
+                <div class="kv" id="form-editor" data-kind="form"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane curl-pane">
+            <div class="pane-head">
+              <h2 class="pane-title">cURL</h2>
+              <div class="curl-options">
+                <label class="switch"><input type="checkbox" id="opt-multiline" checked><span class="switch-track" aria-hidden="true"></span>Line breaks</label>
+                <label class="switch"><input type="checkbox" id="opt-long"><span class="switch-track" aria-hidden="true"></span>Long flags</label>
+                <label class="switch"><input type="checkbox" id="opt-compact" checked><span class="switch-track" aria-hidden="true"></span>Compact JSON</label>
+              </div>
+            </div>
+            <ul class="issues" id="curl-issues" aria-live="polite"></ul>
+            <div class="code-block">
+              <pre id="curl-output" tabindex="0" aria-label="Generated cURL command"><code></code></pre>
+              <button class="btn btn-ghost btn-sm copy-float" id="copy-curl" type="button">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>
+                Copy
+              </button>
+            </div>
+            <p class="pane-foot">Run this in a terminal to send the request. API Studio never sends it.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ JSON tools ============ -->
+      <section class="view" id="view-json" role="tabpanel" aria-labelledby="tab-json" hidden>
+        <div class="json-toolbar" role="toolbar" aria-label="JSON actions">
+          <div class="btn-group">
+            <button class="btn btn-accent" type="button" id="json-format" title="Format (Ctrl/⌘ + Enter)">Format</button>
+            <label class="sr-only" for="json-indent">Indentation</label>
+            <div class="select-wrap">
+              <select id="json-indent">
+                <option value="2">2 spaces</option>
+                <option value="4">4 spaces</option>
+                <option value="tab">Tabs</option>
+              </select>
+              <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>
+            </div>
+          </div>
+          <button class="btn btn-ghost" type="button" id="json-minify">Minify</button>
+          <button class="btn btn-ghost" type="button" id="json-validate">Validate</button>
+          <label class="switch"><input type="checkbox" id="json-sort"><span class="switch-track" aria-hidden="true"></span>Sort keys</label>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost" type="button" id="json-clear">Clear</button>
+        </div>
+
+        <div class="json-split">
+          <div class="pane">
+            <div class="pane-head">
+              <h2 class="pane-title">Input</h2>
+              <span class="pane-meta" id="json-input-meta"></span>
+            </div>
+            <div class="code-editor grow" id="json-input-editor">
+              <div class="gutter" aria-hidden="true"></div>
+              <div class="line-mark" aria-hidden="true"></div>
+              <textarea spellcheck="false" wrap="off" aria-label="JSON input" aria-describedby="json-status" placeholder="Paste JSON here" autocomplete="off" autocapitalize="off"></textarea>
+            </div>
+            <div class="status-bar" id="json-status" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="pane">
+            <div class="pane-head">
+              <h2 class="pane-title">Output</h2>
+              <span class="pane-meta" id="json-output-meta"></span>
+              <span class="spacer"></span>
+              <button class="btn btn-ghost btn-sm" type="button" id="json-use-output" disabled>Use as input</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="json-copy" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>
+                Copy
+              </button>
+            </div>
+            <div class="output grow" id="json-output" tabindex="0" aria-label="JSON output">
+              <div class="empty-state">
+                <p>Formatted output appears here.</p>
+                <p class="muted">Paste JSON on the left, then choose Format or Minify.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/json-engine.js"></script>
+  <script src="js/curl.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
